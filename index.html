@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CRM Studio Roma</title>
+<style>
+:root {
+--bg: #0f1218;
+--panel: #171c26;
+--panel-2: #1f2634;
+--text: #eef2f7;
+--muted: #9aa7bd;
+--accent: #4f8cff;
+--accent-2: #22c55e;
+--danger: #ef4444;
+--border: #2c3648;
+}
+• { box-sizing: border-box; }
+body {
+margin: 0;
+font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+background: var(--bg);
+color: var(--text);
+}
+header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+padding: 14px 20px;
+background: var(--panel);
+border-bottom: 1px solid var(--border);
+position: sticky;
+top: 0;
+z-index: 20;
+}
+.brand { font-weight: 700; font-size: 1.1rem; }
+.header-actions { display: flex; align-items: center; gap: 10px; position: relative; }
+button, input, textarea {
+font: inherit;
+border-radius: 8px;
+border: 1px solid var(--border);
+background: var(--panel-2);
+color: var(--text);
+padding: 9px 12px;
+}
+button { cursor: pointer; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.ok { background: var(--accent-2); border-color: var(--accent-2); color: #08130c; }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.bell-btn { position: relative; font-size: 1.1rem; }
+.badge {
+position: absolute;
+top: -6px;
+right: -6px;
+min-width: 18px;
+height: 18px;
+padding: 0 5px;
+border-radius: 999px;
+background: var(--danger);
+color: #fff;
+font-size: 0.72rem;
+display: none;
+align-items: center;
+justify-content: center;
+}
+.badge.show { display: flex; }
+.dropdown {
+display: none;
+position: absolute;
+right: 0;
+top: 46px;
+width: 320px;
+max-width: 92vw;
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 12px;
+box-shadow: 0 12px 30px rgba(0,0,0,.45);
+z-index: 50;
+}
+.dropdown.open { display: block; }
+.notif-item {
+padding: 10px;
+border-radius: 8px;
+background: var(--panel-2);
+margin-bottom: 8px;
+font-size: 0.9rem;
+}
+.notif-actions { display: flex; gap: 6px; margin-top: 8px; }
+main { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+.card {
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 14px;
+padding: 18px;
+margin-bottom: 16px;
+}
+.login-box { max-width: 420px; margin: 48px auto; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > * { flex: 1 1 180px; }
+.muted { color: var(--muted); font-size: 0.9rem; }
+.hidden { display: none !important; }
+.item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 12px;
+padding: 12px;
+border-radius: 10px;
+background: var(--panel-2);
+margin-top: 10px;
+}
+.status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+<div class="brand">CRM Studio Roma</div>
+<div class="header-actions">
+<span id="userLabel" class="muted hidden"></span>
+<button id="bellBtn" class="bell-btn hidden" title="Notifiche">
+🔔 <span id="bellBadge" class="badge">0</span>
+</button>
+<button id="logoutBtn" class="hidden">Esci</button>
+
+<div id="notifDropdown" class="dropdown">
+<strong>Notifiche & Richieste accesso</strong>
+<div id="notifList" class="status">Nessuna notifica.</div>
+</div>
+</div>
+</header>
+
+<main>
+<section id="loginView" class="card login-box">
+<h2>Accesso Admin / Team</h2>
+<p class="muted">Accedi con l'account autorizzato per gestire il CRM.</p>
+<div class="stack">
+<button id="googleLoginBtn" class="primary">Accedi con Google</button>
+<hr style="width:100%; border:0; border-top:1px solid var(--border); margin:6px 0;" />
+<input id="emailInput" type="email" placeholder="Email (es. lampo.dami30@gmail.com)" />
+<input id="passwordInput" type="password" placeholder="Password" />
+<button id="emailLoginBtn">Accedi con Email/Password</button>
+</div>
+<div id="loginError" class="status"></div>
+</section>
+
+<section id="pendingView" class="card login-box hidden">
+<h2>Accesso in attesa di approvazione</h2>
+<p class="muted">La tua richiesta è stata inviata all'amministratore (<strong>lampo.dami30@gmail.com</strong>). Apri la campanellina dal suo account per approvare.</p>
+<button id="requestAccessBtn" class="primary">Invia / Rinnova richiesta</button>
+<div id="pendingStatus" class="status"></div>
+</section>
+
+<section id="appView" class="hidden">
+<div class="card">
+<h3>Nuova scheda / nota cliente</h3>
+<form id="clientForm" class="stack">
+<div class="row">
+<input id="clientName" placeholder="Nome o Studio" required />
+<input id="clientContact" placeholder="Telefono o Email" />
+</div>
+<textarea id="clientNotes" rows="2" placeholder="Note / stato pratica"></textarea>
+<div>
+<button type="submit" class="ok">Salva su Firestore</button>
+</div>
+</form>
+<div id="saveStatus" class="status"></div>
+</div>
+
+<div class="card">
+<h3>Archivio CRM</h3>
+<div id="clientsList" class="muted">Caricamento...</div>
+</div>
+</section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
+signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+getFirestore, collection, addDoc, onSnapshot, query, orderBy,
+doc, setDoc, updateDoc, deleteDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const ADMIN_EMAIL = "lampo.dami30@gmail.com";
+
+const firebaseConfig = {
+apiKey: "AIzaSyBrNuKjlnrX7wUURgugdkGg7H9WlT8-iOU",
+authDomain: "crm-francesco.firebaseapp.com",
+projectId: "crm-francesco",
+storageBucket: "crm-francesco.firebasestorage.app",
+messagingSenderId: "1053016808378",
+appId: "1:1053016808378:web:e00ed8bf266f045d865b83",
+measurementId: "G-5JV2YGZ51X"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const loginView = document.getElementById("loginView");
+const pendingView = document.getElementById("pendingView");
+const appView = document.getElementById("appView");
+const userLabel = document.getElementById("userLabel");
+const logoutBtn = document.getElementById("logoutBtn");
+const bellBtn = document.getElementById("bellBtn");
+const bellBadge = document.getElementById("bellBadge");
+const notifDropdown = document.getElementById("notifDropdown");
+const notifList = document.getElementById("notifList");
+const loginError = document.getElementById("loginError");
+
+let unsubClients = null;
+let unsubRequests = null;
+let unsubMyApproval = null;
+
+function cleanupListeners() {
+if (unsubClients) { unsubClients(); unsubClients = null; }
+if (unsubRequests) { unsubRequests(); unsubRequests = null; }
+if (unsubMyApproval) { unsubMyApproval(); unsubMyApproval = null; }
+}
+
+document.getElementById("googleLoginBtn").addEventListener("click", async () => {
+loginError.textContent = "";
+try {
+await signInWithPopup(auth, new GoogleAuthProvider());
+} catch (e) {
+loginError.textContent = e.message;
+}
+});
+
+document.getElementById("emailLoginBtn").addEventListener("click", async () => {
+loginError.textContent = "";
+const email = document.getElementById("emailInput").value.trim();
+const pass = document.getElementById("passwordInput").value;
+try {
+await signInWithEmailAndPassword(auth, email, pass);
+} catch (e) {
+loginError.textContent = e.message;
+}
+});
+
+logoutBtn.addEventListener("click", () => signOut(auth));
+
+bellBtn.addEventListener("click", () => {
+notifDropdown.classList.toggle("open");
+});
+
+document.addEventListener("click", (e) => {
+if (!e.target.closest(".header-actions")) notifDropdown.classList.remove("open");
+});
+
+function startClientsListener() {
+const q = query(collection(db, "clients"), orderBy("createdAt", "desc"));
+unsubClients = onSnapshot(q, (snap) => {
+const list = document.getElementById("clientsList");
+if (snap.empty) {
+list.innerHTML = '<p class="muted">Nessuna scheda ancora salvata.</p>';
+return;
+}
+list.innerHTML = "";
+snap.forEach((d) => {
+const data = d.data();
+const row = document.createElement("div");
+row.className = "item";
+row.innerHTML = <div&gt;&lt;strong&gt;${escapeHtml(data.name || "")}</strong><div class="muted">${escapeHtml(data.contact || "")}&lt;/div&gt;&lt;div&gt;${escapeHtml(data.notes || "")}</div></div><button class="danger" data-id="${escapeHtml(d.id)}"&gt;Elimina&lt;/button>;
+row.querySelector("button").addEventListener("click", async () => {
+await deleteDoc(doc(db, "clients", d.id));
+});
+list.appendChild(row);
+});
+}, (err) => {
+document.getElementById("clientsList").textContent = "Errore Firestore: " + err.message;
+});
+}
+
+function startAdminRequestsListener() {
+bellBtn.classList.remove("hidden");
+unsubRequests = onSnapshot(collection(db, "access_requests"), (snap) => {
+const pending = [];
+snap.forEach((d) => {
+const item = { id: d.id, ...d.data() };
+if (item.status === "pending") pending.push(item);
+});
+bellBadge.textContent = String(pending.length);
+bellBadge.classList.toggle("show", pending.length > 0);
+
+if (!pending.length) {
+notifList.innerHTML = '<div class="muted">Nessuna richiesta in attesa.</div>';
+return;
+}
+notifList.innerHTML = "";
+pending.forEach((req) => {
+const div = document.createElement("div");
+div.className = "notif-item";
+div.innerHTML = <div&gt;&lt;strong&gt;${escapeHtml(req.email || req.id)}&lt;/strong&gt;&lt;/div&gt;&lt;div class="muted"&gt;Richiesta accesso CRM&lt;/div&gt;&lt;div class="notif-actions"&gt;&lt;button class="ok approve-btn"&gt;Approva&lt;/button&gt;&lt;button class="danger reject-btn"&gt;Rifiuta&lt;/button&gt;&lt;/div>;
+div.querySelector(".approve-btn").addEventListener("click", async () => {
+await updateDoc(doc(db, "access_requests", req.id), { status: "approved" });
+});
+div.querySelector(".reject-btn").addEventListener("click", async () => {
+await updateDoc(doc(db, "access_requests", req.id), { status: "rejected" });
+});
+notifList.appendChild(div);
+});
+});
+}
+
+onAuthStateChanged(auth, (user) => {
+cleanupListeners();
+bellBtn.classList.add("hidden");
+notifDropdown.classList.remove("open");
+
+if (!user) {
+userLabel.classList.add("hidden");
+logoutBtn.classList.add("hidden");
+loginView.classList.remove("hidden");
+pendingView.classList.add("hidden");
+appView.classList.add("hidden");
+return;
+}
+
+userLabel.textContent = user.email;
+userLabel.classList.remove("hidden");
+logoutBtn.classList.remove("hidden");
+loginView.classList.add("hidden");
+
+const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+if (isAdmin) {
+appView.classList.remove("hidden");
+pendingView.classList.add("hidden");
+startAdminRequestsListener();
+startClientsListener();
+return;
+}
+
+const reqRef = doc(db, "access_requests", user.uid);
+const sendReq = () => setDoc(reqRef, {
+email: user.email,
+status: "pending",
+updatedAt: serverTimestamp()
+}, { merge: true });
+
+document.getElementById("requestAccessBtn").onclick = async () => {
+await sendReq();
+document.getElementById("pendingStatus").textContent = "Richiesta inviata.";
+};
+
+unsubMyApproval = onSnapshot(reqRef, async (snap) => {
+if (!snap.exists()) {
+await sendReq();
+pendingView.classList.remove("hidden");
+appView.classList.add("hidden");
+return;
+}
+const st = snap.data().status;
+if (st === "approved") {
+pendingView.classList.add("hidden");
+appView.classList.remove("hidden");
+startClientsListener();
+} else {
+pendingView.classList.remove("hidden");
+appView.classList.add("hidden");
+document.getElementById("pendingStatus").textContent =
+st === "rejected" ? "Richiesta rifiutata dall'admin." : "In attesa di approvazione...";
+}
+});
+});
+
+document.getElementById("clientForm").addEventListener("submit", async (e) => {
+e.preventDefault();
+const saveStatus = document.getElementById("saveStatus");
+const name = document.getElementById("clientName").value.trim();
+const contact = document.getElementById("clientContact").value.trim();
+const notes = document.getElementById("clientNotes").value.trim();
+try {
+await addDoc(collection(db, "clients"), {
+name, contact, notes,
+createdBy: auth.currentUser?.email || "",
+createdAt: serverTimestamp()
+});
+e.target.reset();
+saveStatus.textContent = "Salvato su Firestore.";
+} catch (err) {
+saveStatus.textContent = "Errore salvataggio: " + err.message;
+}
+});
+
+function escapeHtml(str) {
+return String(str).replace(/[&<>"']/g, (m) => ({
+"&": "&",
+"<": "<",
+">": ">",
+'"': """,
+"'": "'"
+}[m]));
+}
+</script>
+</body>
+</html>
